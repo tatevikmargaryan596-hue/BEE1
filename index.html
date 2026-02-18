@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ювелирный магазин</title>
+
+  <!-- React CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body { margin: 0; background: #fafafa; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .jewelry-shop { max-width: 1400px; margin: 0 auto; padding: 20px; color: #333; }
+    .shop-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 20px; }
+    .shop-header h1 { font-size: 2.1rem; font-weight: 600; margin: 0; color: #1a1a1a; }
+    .search-bar { display: flex; max-width: 400px; width: 100%; }
+    .search-bar input { flex: 1; padding: 12px 16px; border: 1px solid #ddd; border-radius: 8px 0 0 8px; font-size: 1rem; }
+    .search-bar button { padding: 0 20px; background: #d4af37; color: white; border: none; border-radius: 0 8px 8px 0; cursor: pointer; font-size: 1.1rem; }
+    
+    .category-tabs { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid #eee; padding-bottom: 12px; }
+    .tab { padding: 10px 20px; background: #f5f5f5; border: none; border-radius: 30px; font-size: 0.95rem; cursor: pointer; transition: all 0.25s; }
+    .tab.active { background: #d4af37; color: white; font-weight: 600; }
+    .tab.more { background: #eee; font-weight: bold; }
+
+    .price-filter { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); max-width: 400px; margin-bottom: 40px; }
+    .price-inputs { display: flex; align-items: center; gap: 12px; margin: 16px 0; }
+    .price-inputs input { width: 100px; padding: 10px; border: 1px solid #ddd; border-radius: 6px; text-align: center; }
+    .apply-btn { background: #d4af37; color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: 600; width: 100%; }
+
+    .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; }
+    .product-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.08); transition: 0.25s; }
+    .product-card:hover { transform: translateY(-8px); }
+    .product-image { height: 260px; overflow: hidden; }
+    .product-image img { width: 100%; height: 100%; object-fit: cover; }
+    .product-info { padding: 16px; text-align: center; }
+    .price { font-size: 1.3rem; font-weight: 700; color: #d4af37; margin: 8px 0; }
+    .view-btn { background: #f5f5f5; border: 1px solid #ddd; padding: 10px 20px; border-radius: 8px; cursor: pointer; }
+    .view-btn:hover { background: #d4af37; color: white; border-color: #d4af37; }
+
+    .no-results { grid-column: 1 / -1; text-align: center; font-size: 1.3rem; color: #777; padding: 60px 0; }
+
+    /* Modal styles */
+    .modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); display: flex; justify-content:center; align-items:center; z-index:1000; }
+    .modal { background: white; padding: 30px; border-radius:12px; width: 350px; max-width:90%; }
+    .modal input { width: 100%; padding:10px; margin:10px 0; border-radius:6px; border:1px solid #ddd; }
+    .modal button { margin-top:10px; padding:10px; border:none; border-radius:6px; cursor:pointer; background:#d4af37; color:white; font-weight:600; width:100%; }
+  </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState } = React;
+
+const initialCategories = ['Все','Кольца Ж','Кольца М','Серьги Ж','Серьги М','Браслеты Ж','Браслеты М','Кулоны Ж','Кулоны М','Комплекты Ж','Комплекты М'];
+
+// Products example (~7 per category)
+const initialProducts = [
+  {id:1, category:'Кольца Ж', title:'Золотое кольцо 1', price:2500, image:'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=500'},
+  {id:2, category:'Кольца Ж', title:'Серебряное кольцо 2', price:2700, image:'https://images.unsplash.com/photo-1611590027211-b954fd027b51?w=500'},
+  {id:3, category:'Кольца Ж', title:'Помолвочное кольцо 3', price:3000, image:'https://images.unsplash.com/photo-1611590027074-672d6d4d67ab?w=500'},
+  {id:4, category:'Кольца Ж', title:'Кольцо с камнем 4', price:3200, image:'https://images.unsplash.com/photo-1588444837495-c6cfeb53f32d?w=500'},
+  {id:5, category:'Кольца Ж', title:'Тонкое кольцо 5', price:2800, image:'https://images.unsplash.com/photo-1622495897930-1ef72cabb0bb?w=500'},
+  {id:6, category:'Кольца Ж', title:'Кольцо с жемчугом 6', price:3500, image:'https://images.unsplash.com/photo-1611590027074-672d6d4d67ab?w=500'},
+  {id:7, category:'Кольца Ж', title:'Классическое кольцо 7', price:2600, image:'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=500'},
+  {id:8, category:'Кольца М', title:'Мужское кольцо 1', price:3000, image:'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=500'},
+  {id:9, category:'Кольца М', title:'Мужское кольцо 2', price:3200, image:'https://images.unsplash.com/photo-1611590027211-b954fd027b51?w=500'},
+  {id:10, category:'Серьги Ж', title:'Серьги 1', price:1800, image:'https://images.unsplash.com/photo-1611590027074-672d6d4d67ab?w=500'},
+  {id:11, category:'Серьги М', title:'Серьги мужские 1', price:2000, image:'https://images.unsplash.com/photo-1588444837495-c6cfeb53f32d?w=500'},
+  {id:12, category:'Браслеты Ж', title:'Браслет 1', price:1500, image:'https://images.unsplash.com/photo-1622495897930-1ef72cabb0bb?w=500'},
+  {id:13, category:'Браслеты М', title:'Браслет мужской 1', price:1600, image:'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=500'},
+  {id:14, category:'Кулоны Ж', title:'Кулон 1', price:2200, image:'https://images.unsplash.com/photo-1611590027211-b954fd027b51?w=500'},
+  {id:15, category:'Комплекты Ж', title:'Комплект 1', price:4000, image:'https://images.unsplash.com/photo-1611590027074-672d6d4d67ab?w=500'},
+];
+
+function JewelryShop() {
+  const [categories, setCategories] = useState(initialCategories);
+  const [products, setProducts] = useState(initialProducts);
+  const [activeCategory, setActiveCategory] = useState('Все');
+  const [minPrice, setMinPrice] = useState(0);
+  const [maxPrice, setMaxPrice] = useState(5000);
+  const [showCatModal, setShowCatModal] = useState(false);
+  const [showProdModal, setShowProdModal] = useState(false);
+  const [newCategory, setNewCategory] = useState('');
+  const [newProduct, setNewProduct] = useState({title:'', price:0, image:'', category:''});
+
+  const filteredProducts = products.filter(p => 
+    (activeCategory==='Все' || p.category===activeCategory) &&
+    p.price >= minPrice && p.price <= maxPrice
+  );
+
+  const addCategory = () => {
+    if(newCategory && !categories.includes(newCategory)){
+      setCategories([...categories,newCategory]);
+      setNewCategory('');
+      setShowCatModal(false);
+    }
+  };
+
+  const addProduct = () => {
+    if(newProduct.title && newProduct.price && newProduct.image && newProduct.category){
+      const id = products.length + 1;
+      setProducts([...products,{...newProduct,id}]);
+      setNewProduct({title:'', price:0, image:'', category:''});
+      setShowProdModal(false);
+    }
+  };
+
+  return (
+    <div className="jewelry-shop">
+      <header className="shop-header">
+        <h1>Ювелирный магазин</h1>
+        <div className="search-bar">
+          <input placeholder="Поиск..." />
+          <button>🔍</button>
+        </div>
+      </header>
+
+      <div className="category-tabs">
+        {categories.map(cat => (
+          <button key={cat} className={`tab ${activeCategory===cat?'active':''}`} onClick={()=>setActiveCategory(cat)}>
+            {cat}
+          </button>
+        ))}
+        <button className="tab more" onClick={()=>setShowCatModal(true)}>+</button>
+        <button className="tab more" onClick={()=>setShowProdModal(true)}>➕ Продукт</button>
+      </div>
+
+      <div className="price-filter">
+        <div>Цена: {minPrice} — {maxPrice} $</div>
+        <div className="price-inputs">
+          <input type="number" value={minPrice} onChange={(e)=>setMinPrice(Number(e.target.value))} />
+          —
+          <input type="number" value={maxPrice} onChange={(e)=>setMaxPrice(Number(e.target.value))} />
+        </div>
+        <button className="apply-btn">Применить</button>
+      </div>
+
+      <div className="products-grid">
+        {filteredProducts.length>0 ? filteredProducts.map(p=>(
+          <div key={p.id} className="product-card">
+            <div className="product-image">
+              <img src={p.image} alt={p.title} />
+            </div>
+            <div className="product-info">
+              <h3>{p.title}</h3>
+              <p className="price">{p.price} $</p>
+              <button className="view-btn">Посмотреть</button>
+            </div>
+          </div>
+        )) : <p className="no-results">Ничего не найдено</p>}
+      </div>
+
+      {showCatModal && (
+        <div className="modal-overlay">
+          <div className="modal">
+            <h3>Новая категория</h3>
+            <input placeholder="Название категории" value={newCategory} onChange={e=>setNewCategory(e.target.value)} />
+            <button onClick={addCategory}>Добавить</button>
+            <button onClick={()=>setShowCatModal(false)} style={{marginTop:'5px', background:'#aaa'}}>Закрыть</button>
+          </div>
+        </div>
+      )}
+
+      {showProdModal && (
+        <div className="modal-overlay">
+          <div className="modal">
+            <h3>Новый продукт</h3>
+            <input placeholder="Название" value={newProduct.title} onChange={e=>setNewProduct({...newProduct,title:e.target.value})} />
+            <input placeholder="Цена" type="number" value={newProduct.price} onChange={e=>setNewProduct({...newProduct,price:Number(e.target.value)})} />
+            <input placeholder="Изображение URL" value={newProduct.image} onChange={e=>setNewProduct({...newProduct,image:e.target.value})} />
+            <input placeholder="Категория" value={newProduct.category} onChange={e=>setNewProduct({...newProduct,category:e.target.value})} />
+            <button onClick={addProduct}>Добавить продукт</button>
+            <button onClick={()=>setShowProdModal(false)} style={{marginTop:'5px', background:'#aaa'}}>Закрыть</button>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<JewelryShop />);
+</script>
+
+</body>
+</html>
